@@ -1,0 +1,231 @@
+================================================================================
+  FEEDING COMMUNITIES & SMART COOKING — PROJECT PROGRESS
+================================================================================
+
+LAST UPDATED: 2026-04-26
+SESSION: 5 (Landing page, password reset, email notifications)
+
+--------------------------------------------------------------------------------
+TECH STACK
+--------------------------------------------------------------------------------
+- Backend  : Laravel 11 (REST API, port 8000)
+- Frontend : React + Vite (port 3000) — lives in /frontend subfolder
+- HTTP     : Axios (all API calls)
+- Database : MySQL via XAMPP (db: feeding_communities, user: root, no password)
+- Auth     : Laravel Sanctum (token-based)
+- AI       : Groq API (api.groq.com) — llama-3.3-70b-versatile for recipes/prediction,
+             meta-llama/llama-4-scout-17b-16e-instruct for image scanning (vision)
+             Key stored in .env as GROK_API_KEY (starts with gsk_)
+- Realtime : Laravel Reverb (port 8080, WebSockets) — WIRED, required for live notifications
+- Map      : Leaflet.js + OpenStreetMap (free, no API key)
+
+--------------------------------------------------------------------------------
+FOLDER STRUCTURE (updated session 2)
+--------------------------------------------------------------------------------
+D:\feeding-communities\
+├── backend\        ← Laravel (all PHP files, artisan, .env, vendor)
+├── frontend\       ← React + Vite
+└── progress.txt
+
+--------------------------------------------------------------------------------
+4 USER ROLES
+--------------------------------------------------------------------------------
+- admin       : full control, approvals, analytics
+- restaurant  : post surplus food, manage claims, AI prediction
+- ngo         : browse & claim surplus food, map view, quick claim
+- user        : browse food, claim, AI fridge recipes, community
+
+--------------------------------------------------------------------------------
+DEMO ACCOUNTS (all password: "password")
+--------------------------------------------------------------------------------
+- admin@feedingcommunities.com   → Admin
+- pizza@example.com              → Restaurant (Pizza Palace)
+- ngo@example.com                → NGO (Food Relief NGO)
+- user@example.com               → Regular user (Sarah Ahmed)
+
+--------------------------------------------------------------------------------
+WHAT'S BUILT
+--------------------------------------------------------------------------------
+
+BACKEND (Laravel) — fully migrated & seeded:
+  [x] Laravel 11 + XAMPP MySQL (feeding_communities DB)
+  [x] .env configured (DB, Reverb, Ollama, Grok keys)
+  [x] Laravel Sanctum (token-based, CSRF disabled for API)
+  [x] Laravel Reverb (WebSockets — optional)
+  [x] ConvertEmptyStringsToNull middleware on API routes
+
+  MIGRATIONS (all ran successfully):
+  [x] users, restaurants, ngos, surplus_food, food_claims
+  [x] recipes, user_ingredients
+  [x] community_posts + comments + likes
+  [x] predictions, push_notifications
+
+  MODELS (12): User, Restaurant, Ngo, SurplusFood, FoodClaim,
+               Recipe, UserIngredient, CommunityPost, Comment, Like,
+               Prediction, PushNotification
+
+  SERVICES:
+  [x] GrokService   — generateRecipe(), analyzeIngredients(), predictSurplus()
+                      (OllamaService kept on disk but no longer used)
+
+  EVENTS:
+  [x] SurplusFoodPosted — broadcasts on public 'surplus-food' channel (ShouldBroadcastNow)
+  [x] NewNotification   — broadcasts on private 'user.{id}' channel (ShouldBroadcastNow)
+
+  CONTROLLERS (8):
+  [x] Auth/AuthController     — register, login, logout, me, updateProfile
+  [x] Admin/AdminController   — dashboard, approvals, user management
+  [x] SurplusFoodController   — CRUD, claim, respond, markPickedUp,
+                                restaurantListings (NEW), restaurantClaims
+  [x] RecipeController        — CRUD, generate (AI), scan (AI image), like
+  [x] CommunityController     — posts, comments, likes, delete
+  [x] PredictionController    — generate (Grok), list, markAccuracy
+  [x] NotificationController  — list, unread count, markRead, markAllRead
+
+  ROUTES (48 total):
+  [x] GET /restaurant/listings  ← NEW: restaurant sees their own posted food
+
+FRONTEND (React + Vite):
+
+  PAGES — fully rewritten in session 2:
+  [x] RestaurantDashboard — 3 tabs: My Listings | Claims | AI Prediction
+                            Listings show status, expiry, claim count, cancel
+  [x] NgoDashboard        — browse food + Quick Claim inline, map/list toggle,
+                            my claims tracker with status badges
+  [x] UserDashboard       — colorful quick-action cards, nearby food,
+                            claims tracker, Fridge AI banner
+  [x] AdminDashboard      — stats grid + pending approvals with approve/reject
+  [x] PostSurplus         — image preview, togglable dietary badges,
+                            client-side validation before API call
+  [x] Navbar              — role-specific nav links, active link highlight,
+                            role badge, sticky, mobile-friendly
+  [x] Layout              — clean, Toaster moved to App.jsx
+
+  PAGES — built in session 1, unchanged:
+  [x] HomePage, Login, Register (with inline field errors + client validation)
+  [x] SurplusPage, SurplusDetail
+  [x] RecipesPage, CommunityPage
+  [x] NotificationsPage, FridgeAI
+
+  GLOBAL:
+  [x] src/index.css       — fadeInUp, fadeIn, slideIn, scaleIn animations
+                            + stagger-1..6 delay classes
+  [x] src/utils/formErrors.js — shared handleApiError() for all forms
+  [x] App.jsx             — <Toaster /> added (was missing, caused silent failures)
+  [x] src/api/endpoints.js — restaurantListings() added
+
+  BUILD:
+  [x] npm run build — passes clean, 452 modules, no errors
+
+--------------------------------------------------------------------------------
+BUGS FIXED IN SESSION 2
+--------------------------------------------------------------------------------
+  [x] XAMPP MySQL crash — deleted corrupted ib_logfile0/ib_logfile1
+  [x] Folder restructure — backend/ and frontend/ now separate subfolders
+  [x] 419 CSRF error on register — removed statefulApi() + EnsureFrontendRequestsAreStateful
+  [x] 422 on register — lat/lng empty strings fail numeric validation → convert to null
+  [x] Boolean fields (is_halal etc) — FormData sends "false" string → now sends 1/0
+  [x] Quantity step mismatch — changed step="0.5" to step="any"
+  [x] Toaster missing from App.jsx — all toasts were silently failing
+  [x] Restaurant can't see posted food — added GET /restaurant/listings endpoint
+  [x] food_claims foreign key — constrained('surplus_food') explicit table name
+
+--------------------------------------------------------------------------------
+WHAT'S BUILT IN SESSION 4
+--------------------------------------------------------------------------------
+  BACKEND:
+  [x] Groq API migration — all AI (recipes, image scan, predictions) now use Groq
+                           BROADCAST_CONNECTION changed from pusher → reverb
+  [x] NewNotification event — fires on claim + claim response, private channel per user
+  [x] routes/channels.php — private channel auth (user can only join their own channel)
+  [x] bootstrap/app.php   — withBroadcasting() registers /api/broadcasting/auth (Sanctum)
+  [x] SurplusFoodController — fires NewNotification after every PushNotification::create()
+
+  FRONTEND:
+  [x] src/echo.js         — Laravel Echo initialized with Reverb + Sanctum Bearer token
+  [x] Navbar.jsx          — subscribes to private-user.{id}, bell increments live,
+                            resets to 0 when /notifications page is visited,
+                            disconnects Echo on logout
+  [x] MyRecipes.jsx       — recipe cards now clickable, opens full-detail modal
+  [x] RecipesPage.jsx     — recipe cards now clickable, opens full-detail modal,
+                            like button works inside modal
+  [x] FridgeAI.jsx        — fixed same-file reselection bug on image scan button
+
+--------------------------------------------------------------------------------
+WHAT'S BUILT IN SESSION 3
+--------------------------------------------------------------------------------
+  BACKEND:
+  [x] GET /admin/community — getCommunityPosts() with search + pagination
+
+  FRONTEND — new pages:
+  [x] ProfilePage          — /profile (name, phone, address, dietary + cultural prefs)
+  [x] AdminUsers           — /admin/users (search/filter by role, toggle active status)
+  [x] AdminCommunity       — /admin/community (list all posts, search, remove/moderate)
+  [x] AdminSurplus         — /admin/surplus (full surplus overview table with status breakdown)
+  [x] NgoHistory           — /ngo/history (stats cards + filterable claims history)
+  [x] MyRecipes            — /my-recipes (view own recipes + full create recipe form)
+
+  FRONTEND — improved pages:
+  [x] SurplusDetail        — quantity field in claim form, better styled claim card
+  [x] RecipesPage          — better card design (floating tags, meta pills, improved layout)
+
+  FRONTEND — routing & nav:
+  [x] App.jsx              — all 6 new routes added
+  [x] Navbar.jsx           — admin gets Users/Surplus/Community links
+                             NGO gets History link
+                             User gets Recipes link
+                             All logged-in users get profile icon (FiUser) in navbar
+                             Mobile menu shows Profile link
+
+  BUILD: npm run build — 458 modules, clean, no errors
+
+--------------------------------------------------------------------------------
+WHAT'S BUILT IN SESSION 5
+--------------------------------------------------------------------------------
+  BACKEND:
+  [x] Password reset — POST /forgot-password + POST /reset-password
+                       Uses MAIL_MAILER=log (reset link appears in laravel.log)
+  [x] Email notifications — NotificationMail + emails/notification.blade.php
+                            Sent on: new claim (→ restaurant), claim response (→ claimant)
+                            Uses log driver in dev; swap MAIL_MAILER for production
+
+  FRONTEND:
+  [x] HomePage.jsx    — Full standalone landing page (no Layout wrapper):
+                        Hero with Unsplash image, stats card, How It Works,
+                        Features grid, AI Fridge Chef section (dark theme + mock terminal),
+                        Who It's For (3 role cards), Testimonials, Final CTA, Footer
+  [x] ForgotPassword.jsx — /forgot-password — sends reset link, success state
+  [x] ResetPassword.jsx  — /reset-password?token=X&email=Y — sets new password
+  [x] Login.jsx          — added "Forgot password?" link
+  [x] App.jsx            — homepage no longer wrapped in Layout,
+                            2 new auth routes added
+
+  BUILD: npm run build — 463 modules, clean, no errors
+
+--------------------------------------------------------------------------------
+WHAT'S NOT DONE YET (future sessions)
+--------------------------------------------------------------------------------
+
+  [ ] Image scan (vision): meta-llama/llama-4-scout-17b-16e-instruct — verify model ID
+      is correct on Groq console if scan errors persist
+  
+
+--------------------------------------------------------------------------------
+HOW TO START THE PROJECT
+--------------------------------------------------------------------------------
+STEP 1: Start XAMPP → turn on MySQL
+  (If MySQL crashes: delete C:\xampp\mysql\data\ib_logfile0 and ib_logfile1)
+
+STEP 2: Open 3 terminals:
+  Terminal 1: cd D:\feeding-communities\backend && php artisan serve
+  Terminal 2: cd D:\feeding-communities\backend && php artisan reverb:start  (required for live notifications)
+  Terminal 3: cd D:\feeding-communities\frontend && npm run dev
+
+STEP 3: Open http://localhost:3000
+
+FIRST TIME ONLY (if DB is empty):
+  cd D:\feeding-communities\backend
+  php artisan migrate:fresh --seed
+  php artisan storage:link
+
+================================================================================

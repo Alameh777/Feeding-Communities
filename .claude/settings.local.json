@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php --version)",
+      "Bash(composer --version)",
+      "Bash(npm --version)",
+      "Bash(composer create-project *)",
+      "Bash(cp backend-temp/.env.example .env)",
+      "Bash(cp backend-temp/.gitignore .gitignore)",
+      "Bash(rm -rf backend-temp)",
+      "Bash(mv backend-temp/.env backend-temp/.env.example backend-temp/.gitattributes .)",
+      "Bash(cp backend-temp/.env .)",
+      "Bash(composer require *)",
+      "Bash(php artisan *)",
+      "Bash(php *)",
+      "Bash(npm create *)",
+      "Bash(npx create-vite@latest frontend --template react --yes)",
+      "PowerShell(npm create *)",
+      "PowerShell(New-Item *)",
+      "PowerShell(Move-Item *)",
+      "PowerShell(Invoke-RestMethod -Uri \"http://localhost:8000/api/register\" -Method POST -ContentType \"application/json\" -Body '{\"name\":\"Test User\",\"email\":\"test@test.com\",\"password\":\"password123\",\"password_confirmation\":\"password123\",\"role\":\"user\",\"phone\":null,\"address\":null,\"lat\":null,\"lng\":null}' 2>&1)",
+      "Bash(npm run *)",
+      "Bash(xargs grep *)",
+      "Bash(git rm *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
+    ]
+  }
+}
